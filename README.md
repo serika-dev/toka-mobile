@@ -50,7 +50,7 @@ xcodegen generate
 open Toka.xcodeproj
 ```
 
-`gh workflow run ios.yml` builds the app, runs the unit tests and taps through it on a simulator against a pretend server (`UITests/mock.py`). This repository holds no signing keys; releases are signed elsewhere.
+`gh workflow run ios.yml` builds the app, runs the unit tests and taps through it on a simulator against a pretend server (`UITests/mock.py`). `gh workflow run testflight.yml` signs it and sends it to TestFlight; its keys are GitHub secrets that only `main` can use, and never files in here.
 
 ## Third-party parts
 

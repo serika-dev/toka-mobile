@@ -1,0 +1,90 @@
+name: TestFlight
+
+# Signs the iPhone app and sends it to TestFlight. Only when asked, only from main:
+#   gh workflow run testflight.yml                  build, sign and upload
+#   gh workflow run testflight.yml -f upload=false  only build the release version (needs no secrets)
+# The secrets are in the environment "release", which only main may use; scripts/ios-secrets.sh puts
+# them there. This repository is public: never let this run on pull requests, and add no actions
+# by others to it.
+on:
+  workflow_dispatch:
+    inputs:
+      upload: { description: Sign it and upload it to TestFlight, type: boolean, default: true }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: ios } }
+    env:
+      APPLE_TEAM_ID: B648X59JCQ
+    steps:
+      - name: Check that the secrets are there
+        if: inputs.upload
+        working-directory: .
+        env:
+          HAVE: "FIREBASE=${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 != '' }} KEY_ID=${{ secrets.ASC_KEY_ID != '' }} ISSUER=${{ secrets.ASC_ISSUER_ID != '' }} KEY=${{ secrets.ASC_PRIVATE_KEY_BASE64 != '' }}"
+        run: |
+          case "$HAVE" in *=false*) echo "::error::Some secrets are missing ($HAVE). Run scripts/ios-secrets.sh."; exit 1;; esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Xcode 26 and the build number
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          # App Store Connect wants a higher one each time; builds up to 7 came from elsewhere.
+          echo "IOS_BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 20))" >> "$GITHUB_ENV"
+      - run: brew install xcodegen
+
+      - name: Firebase
+        if: inputs.upload
+        env:
+          FIREBASE: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          printf '%s' "$FIREBASE" | base64 --decode > Resources/GoogleService-Info.plist
+          python3 ../scripts/ios-release.py firebase Resources/GoogleService-Info.plist
+
+      # Built without a certificate. What the app may do goes in by hand; Apple's
+      # own certificate signs over it in the next step and keeps that.
+      - name: Build
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          xcodebuild -scheme Toka -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Toka.xcarchive" archive CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
+          APP="$RUNNER_TEMP/Toka.xcarchive/Products/Applications/Toka.app"
+          python3 ../scripts/ios-release.py entitlements Toka.entitlements "$RUNNER_TEMP/Toka.entitlements"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/Toka.entitlements" --generate-entitlement-der "$APP"
+          python3 ../scripts/ios-release.py app "$APP"
+
+      - name: Sign with Apple and upload to TestFlight
+        if: inputs.upload
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys"; mkdir -p "$API_PRIVATE_KEYS_DIR"
+          P8="$API_PRIVATE_KEYS_DIR/AuthKey_$KEY_ID.p8"
+          printf '%s' "$KEY" | base64 --decode > "$P8"
+          python3 ../scripts/ios-release.py options "$RUNNER_TEMP/ExportOptions.plist"
+          # Apple keeps the certificate ("cloud managed") and makes the profile. Needs a key with the Admin role.
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Toka.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$P8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > export.log 2>&1 || { grep -iE "error|unable|fail" export.log | sort -u | head -20; exit 1; }
+          export IPA="$RUNNER_TEMP/Toka.ipa"
+          python3 ../scripts/ios-release.py ipa "$RUNNER_TEMP/export"
+          xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          echo "Build $IOS_BUILD_NUMBER is with Apple. It shows up in TestFlight once they've processed it." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "${RUNNER_TEMP:?}/keys" Resources/GoogleService-Info.plist

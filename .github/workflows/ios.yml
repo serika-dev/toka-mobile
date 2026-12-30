@@ -1,7 +1,7 @@
 name: iOS
 
 # Builds the iPhone app, runs its tests and takes pictures of it on a simulator.
-# Only when asked. No secrets here: signing and TestFlight happen in another repository.
+# Only when asked. No secrets here: signing is in testflight.yml.
 #   gh workflow run ios.yml
 #   gh workflow run ios.yml -f store=true   only the pictures for the App Store, on the biggest iPhone
 on:
