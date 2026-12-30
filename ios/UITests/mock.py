@@ -69,8 +69,8 @@ TOPIC = {"topic": "The last cookie is missing", "line": "Three people deny every
 def trends():
     face = lambda u: {k: u[k] for k in ("username", "name", "avatar") if u.get(k)}
     return {"trending": [
-        {"hashtag": TOPIC["topic"], "count": 14, "line": TOPIC["line"], "category": "Food", "people": 9, "faces": [face(YUKI), face(REN), face(ME)], "picture": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/2ChocolateChipCookies.jpg/960px-2ChocolateChipCookies.jpg", "isNew": True},
-        {"hashtag": "Everybody is a cat person today", "count": 8, "line": "It started with one sleepy picture and now nobody can stop.", "category": "Animals", "people": 6, "faces": [face(REN), face(YUKI)]},
+        {"hashtag": TOPIC["topic"], "count": 14, "line": TOPIC["line"], "category": "Food", "people": 9, "faces": [face(YUKI), face(REN), face(ME)], "picture": "/store/cat.jpg", "isNew": True},
+        {"hashtag": "Everybody is a cat person today", "count": 8, "line": "It started with one sleepy picture and now nobody can stop.", "category": "Animals", "people": 6, "faces": [face(REN), face(YUKI)], "picture": "/store/moon.jpg"},
         {"hashtag": "Season 4 ate everyone's weekend", "count": 1200, "line": "Sleep is cancelled, says a person who has been awake since Friday.", "category": "Gaming", "people": 310, "faces": [face(ME)], "isNew": True},
         {"hashtag": "#place", "count": 2, "people": 2}]}
 

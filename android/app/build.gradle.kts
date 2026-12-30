@@ -22,8 +22,8 @@ android {
         applicationId = "dev.serika.toka"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.1.6"
+        versionCode = 12
+        versionName = "1.1.8"
         // Another server for development: ./gradlew assembleDebug -Ptoka.url=http://10.0.2.2:3000
         buildConfigField("String", "BASE_URL", "\"${providers.gradleProperty("toka.url").getOrElse("https://toka.serika.dev")}\"")
         // Public identifiers of the Firebase app "Toka Android" (project serikacord), for push.

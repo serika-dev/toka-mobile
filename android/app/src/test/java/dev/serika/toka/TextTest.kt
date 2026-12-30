@@ -104,6 +104,15 @@ class TextTest {
     }
 
     @Test
+    fun trendsWithAndWithoutAStory() {
+        val all = json.decodeFromString<dev.serika.toka.data.TrendingResponse>("""{"trending":[{"hashtag":"The bridge is closed","count":7,"line":"Again.","category":"News","people":4,"faces":[{"username":"a","name":"A"}],"picture":"https://x.test/a.webp","isNew":true,"later":1},{"hashtag":"#Ado","count":2}]}""").trending
+        assertEquals(listOf("Again.", ""), all.map { it.line })
+        assertEquals("A", all[0].faces.single().name)
+        assertTrue(all[1].picture == null && all[1].faces.isEmpty() && !all[1].isNew)
+        assertEquals("News", json.decodeFromString<dev.serika.toka.data.SearchResponse>("""{"items":[],"users":[],"trend":{"topic":"t","line":"l","category":"News"}}""").trend?.category)
+    }
+
+    @Test
     fun answersParseEvenWithNewOrMissingFields() {
         val page = json.decodeFromString<PostPage>("""{"items":[{"_id":"a","kind":"tweet","user":{"_id":"u","name":"L","username":"l"},"content":"x","poll":null,"brandNew":{"a":1},"quotedTweet":null}],"tweets":[],"nextCursor":null}""")
         assertEquals("/tweet/a", page.items.single().path)

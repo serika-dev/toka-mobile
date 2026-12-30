@@ -222,11 +222,30 @@ data class Followed(val isFollowing: Boolean = false, val requested: Boolean = f
 data class RequestAnswer(val done: Boolean = false, val followRequests: Int = 0)
 
 @Serializable
-data class SearchResponse(val items: List<Post> = emptyList(), val users: List<SearchUser> = emptyList())
+data class SearchResponse(val items: List<Post> = emptyList(), val users: List<SearchUser> = emptyList(), /** When what was searched for is a trend. */ val trend: TrendStory? = null)
 
 @Immutable
 @Serializable
-data class Trend(val hashtag: String = "", val count: Int = 0)
+data class Trend(
+    /** The topic; only a hashtag when it starts with one. */
+    val hashtag: String = "",
+    val count: Int = 0,
+    /** What's going on, in one line by Serika's AI. */
+    val line: String = "",
+    val category: String = "",
+    val people: Int = 0,
+    val faces: List<TrendFace> = emptyList(),
+    val picture: String? = null,
+    val isNew: Boolean = false,
+)
+
+@Immutable
+@Serializable
+data class TrendFace(val username: String = "", val name: String = "", val avatar: String? = null)
+
+@Immutable
+@Serializable
+data class TrendStory(val topic: String = "", val line: String = "", val category: String = "")
 
 @Serializable
 data class TrendingResponse(val trending: List<Trend> = emptyList())

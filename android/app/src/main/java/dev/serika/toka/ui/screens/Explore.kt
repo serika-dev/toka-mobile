@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,7 +46,6 @@ import dev.serika.toka.data.SearchResponse
 import dev.serika.toka.data.SearchUser
 import dev.serika.toka.data.Trend
 import dev.serika.toka.data.TrendingResponse
-import dev.serika.toka.data.compact
 import dev.serika.toka.data.enc
 import dev.serika.toka.data.friendly
 import dev.serika.toka.data.isAdPosition
@@ -120,25 +118,6 @@ fun ExploreScreen(initial: String = "") {
 }
 
 @Composable
-private fun Trends(trends: List<Trend>?, padding: PaddingValues, onPick: (String) -> Unit) {
-    if (trends == null) return Spinner(Modifier.padding(padding))
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-        item { Text("Trending this week", Modifier.padding(16.dp, 14.dp), style = T.title) }
-        if (trends.isEmpty()) item { Empty(Icons.Hash, "No trends yet", "Start one with a #hashtag.") }
-        itemsIndexed(trends) { i, t ->
-            Row(Modifier.fillMaxWidth().clickable { onPick(t.hashtag) }.divider().padding(16.dp, 14.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                Text("${i + 1}", Modifier.width(22.dp), style = T.heading, color = C.faint)
-                Column(Modifier.weight(1f)) {
-                    Text(t.hashtag, style = T.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${compact(t.count)} ${if (t.count == 1) "post" else "posts"}", style = T.small)
-                }
-                Icon(Icons.Trending, null, Modifier.size(18.dp), tint = C.accentBright)
-            }
-        }
-    }
-}
-
-@Composable
 private fun Results(query: String, pager: PagerState, padding: PaddingValues) {
     val store = LocalStore.current
     var data by remember { mutableStateOf<SearchResponse?>(null) }
@@ -164,6 +143,7 @@ private fun Results(query: String, pager: PagerState, padding: PaddingValues) {
         else -> HorizontalPager(pager, Modifier.fillMaxSize(), flingBehavior = settling(pager)) { page ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 if (page == 0) {
+                    found.trend?.let { item(key = "trend") { TrendHead(it) } }
                     if (found.items.isEmpty()) item { Empty(Icons.Search, "No posts found", "Nothing for “$query”.") }
                     itemsIndexed(found.items, key = { _, p -> p.id }) { i, p ->
                         Column {
