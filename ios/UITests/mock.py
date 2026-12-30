@@ -65,6 +65,16 @@ games = lambda: {"_id": oid(9), "name": "Serika Games", "username": "games", "bi
 
 # One that's always there, to check what is sent for it.
 LAB = {"id": "00000000-0000-4000-8000-0000000000aa", "name": "labwave", "url": "http://localhost:3177/none.png"}
+TOPIC = {"topic": "The last cookie is missing", "line": "Three people deny everything, and one of them has crumbs on their keyboard.", "category": "Food"}
+def trends():
+    face = lambda u: {k: u[k] for k in ("username", "name", "avatar") if u.get(k)}
+    return {"trending": [
+        {"hashtag": TOPIC["topic"], "count": 14, "line": TOPIC["line"], "category": "Food", "people": 9, "faces": [face(YUKI), face(REN), face(ME)], "picture": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/2ChocolateChipCookies.jpg/960px-2ChocolateChipCookies.jpg", "isNew": True},
+        {"hashtag": "Everybody is a cat person today", "count": 8, "line": "It started with one sleepy picture and now nobody can stop.", "category": "Animals", "people": 6, "faces": [face(REN), face(YUKI)]},
+        {"hashtag": "Season 4 ate everyone's weekend", "count": 1200, "line": "Sleep is cancelled, says a person who has been awake since Friday.", "category": "Gaming", "people": 310, "faces": [face(ME)], "isNew": True},
+        {"hashtag": "#place", "count": 2, "people": 2}]}
+
+
 def emojis():
     found = {e["id"]: e for p in json.loads(site("/api/tweets?limit=50"))["items"] for e in p.get("customEmojis") or []}
     return {"groups": [{"id": "g", "name": "Serika", "emojis": [LAB] + list(found.values())}]}
@@ -120,6 +130,8 @@ class Toka(BaseHTTPRequestHandler):
         if path == "/api/users/mika/tweets": return self.say({"items": sorted(({**p, "pinned": p["_id"] in PINNED} for p in MINE), key=lambda p: not p["pinned"]), "nextCursor": None})
         if path in ("/api/users/mika/replies", "/api/users/mika/media", "/api/users/mika/likes"): return self.say({"items": [post(150, YUKI, "Something I liked", 90)] if path.endswith("likes") else [], "nextCursor": None})
         if path == "/api/profile/email-settings": return self.say({"emailNotifications": {"enabled": True, "replies": True, "mentions": True}})
+        if path == "/api/trending": return self.say(trends())
+        if path == "/api/search" and "cookie" in query: return self.say({"items": [post(410, REN, "okay who ate it", 5), post(411, YUKI, "Not me. Those are other crumbs.", 4)], "users": [], "trend": TOPIC})
         if path == "/api/emojis": return self.say(emojis())
         if path == "/api/messages": return self.say({"me": "me", "conversations": TALKS, "requests": ASKS})
         if path == "/api/messages/unread": return self.say({"count": 1})

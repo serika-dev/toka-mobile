@@ -23,6 +23,16 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Post.self, from: JSONEncoder().encode(q)), q)
     }
 
+    func testTrendsWithAndWithoutAStory() throws {
+        let all = try JSONDecoder().decode(TrendingResponse.self, from: Data(##"{"trending":[{"hashtag":"The bridge is closed","count":7,"line":"Again.","category":"News","people":4,"faces":[{"username":"a","name":"A"}],"picture":"https://x.test/a.webp","isNew":true,"later":1},{"hashtag":"#Ado","count":2}]}"##.utf8)).trending
+        XCTAssertEqual(all.map(\.line), ["Again.", ""])
+        XCTAssertEqual(all[0].faces.first?.name, "A")
+        XCTAssertNil(all[1].picture)
+        XCTAssertFalse(all[1].isNew)
+        XCTAssertEqual(try JSONDecoder().decode(SearchResponse.self, from: Data(#"{"items":[],"trend":{"topic":"t","line":"l","category":"News"}}"#.utf8)).trend?.category, "News")
+        XCTAssertNil(try JSONDecoder().decode(SearchResponse.self, from: Data(#"{"items":[]}"#.utf8)).trend)
+    }
+
     func testNewPosts() {
         let top = ["5", "4", "3", "2"].map { post($0) }
         XCTAssertEqual(news(top, known: ["3", "2"], ranked: false, asOf: nil).map(\.id), ["5", "4"])

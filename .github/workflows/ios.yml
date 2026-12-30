@@ -59,6 +59,8 @@ jobs:
           shot messages $ME -open /messages
           shot chat $ME -open /messages/dm/yuki
           shot settings $ME -open /settings
+          shot trends $ME -open /explore
+          shot trend $ME -open "/explore?q=The%20last%20cookie%20is%20missing"
           shot me $ME -open /@mika
           shot thread $ME -open /tweet/000000000000000000000065
           xcrun simctl uninstall "$DEVICE" dev.serika.toka; xcrun simctl install "$DEVICE" DerivedData/Build/Products/Debug-iphonesimulator/Toka.app

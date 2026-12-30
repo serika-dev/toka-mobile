@@ -290,12 +290,32 @@ public struct RequestAnswer: Codable {
 public struct SearchResponse: Codable {
     @Default public var items: [Post]
     @Default public var users: [SearchUser]
+    /// When what was searched for is a trend.
+    public var trend: TrendStory?
 }
 
 public struct Trend: Codable, Equatable, Identifiable {
+    /// The topic; only a hashtag when it starts with one.
     @Default public var hashtag: String
     @Default public var count: Int
+    /// What's going on, in one line by Serika's AI.
+    @Default public var line: String
+    @Default public var category: String
+    @Default public var people: Int
+    @Default public var faces: [TrendFace]
+    public var picture: String?
+    @Default public var isNew: Bool
     public var id: String { hashtag }
+}
+public struct TrendFace: Codable, Equatable {
+    @Default public var username: String
+    @Default public var name: String
+    public var avatar: String?
+}
+public struct TrendStory: Codable, Equatable {
+    @Default public var topic: String
+    @Default public var line: String
+    @Default public var category: String
 }
 public struct TrendingResponse: Codable { @Default public var trending: [Trend] }
 

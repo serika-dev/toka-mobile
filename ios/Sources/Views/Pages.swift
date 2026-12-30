@@ -166,24 +166,10 @@ struct ExploreView: View {
     }
 
     @ViewBuilder private var trending: some View {
-        Text("Trending this week").font(T.title).foregroundStyle(C.text).padding(16)
-        if let trends {
-            if trends.isEmpty { Empty(icon: "number", title: "No trends yet", text: "Start one with a #hashtag.") }
-            ForEach(Array(trends.enumerated()), id: \.element.id) { i, t in
-                Button { nav.go(.search(t.hashtag)) } label: {
-                    HStack(spacing: 16) {
-                        Text("\(i + 1)").font(T.heading).foregroundStyle(C.faint).frame(width: 24, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 1) { Text(t.hashtag).font(T.name).foregroundStyle(C.text).lineLimit(1); Text("\(compact(t.count)) \(t.count == 1 ? "post" : "posts")").font(T.small).foregroundStyle(C.muted) }
-                        Spacer()
-                        Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(C.accentBright)
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 14).contentShape(Rectangle()).overlay(alignment: .bottom) { Hairline() }
-                }
-                .buttonStyle(Press(scale: 0.98))
-            }
-        } else { Spinner() }
+        if let trends { TrendList(trends: trends) { nav.go(.search($0)) } } else { Spinner() }
     }
     @ViewBuilder private func posts(_ r: SearchResponse, _ q: String) -> some View {
+        if let t = r.trend { TrendHead(story: t) }
         if r.items.isEmpty { Empty(icon: "magnifyingglass", title: "No posts found", text: "Nothing for “\(q)”.") }
         ForEach(Array(r.items.enumerated()), id: \.element.id) { i, p in PostRow(id: p.id); if isAdPosition(i) { AdSlot(slot: "search:\(q)#\(i)") } }
     }

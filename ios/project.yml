@@ -5,7 +5,7 @@ options:
   deploymentTarget: { iOS: "17.0" }
   developmentLanguage: en
 settings:
-  MARKETING_VERSION: "1.1.6"
+  MARKETING_VERSION: "1.1.8"
   CURRENT_PROJECT_VERSION: "1"
   SWIFT_VERSION: "5.0"
   SWIFT_STRICT_CONCURRENCY: minimal

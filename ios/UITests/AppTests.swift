@@ -261,11 +261,22 @@ final class AppTests: XCTestCase {
         app.buttons["Notifications, 2 new"].tap()
         see(app.staticTexts["Can I come too?"], "A notification")
         app.buttons["Explore"].tap()
-        see(app.staticTexts["Trending this week"], "Trends")
+        see(app.staticTexts["What’s happening"], "Trends")
         app.buttons["Profile"].tap()
         see(app.staticTexts["Photos, cats and too much tea"], "The profile")
         app.buttons["Settings"].firstMatch.tap()
         see(app.staticTexts["Delete Toka profile"], "Settings")
+    }
+
+    func testATrendOpensItsPosts() {
+        app.buttons["Explore"].tap()
+        see(app.staticTexts["What’s happening"], "Trends")
+        see(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Everybody is a cat person today'")).firstMatch, "The story below")
+        let top = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The last cookie is missing'")).firstMatch
+        see(top, "The biggest story")
+        top.tap()
+        see(app.staticTexts["Food · Trending"], "What the trend is")
+        see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'who ate it'")).firstMatch, "A post about it")
     }
 
     func testWhoFollowsMe() {

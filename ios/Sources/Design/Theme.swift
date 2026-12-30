@@ -21,6 +21,7 @@ enum T {
     private static func grotesk(_ size: CGFloat, _ weight: Font.Weight, _ like: Font.TextStyle) -> Font { .custom("Space Grotesk", size: size, relativeTo: like).weight(weight) }
     static let big = grotesk(30, .bold, .largeTitle), title = grotesk(20, .bold, .title3), heading = grotesk(17, .semibold, .headline)
     static let body = inter(15), large = inter(18), name = inter(15, .semibold), small = inter(13, .regular, .footnote), smallBold = inter(13, .semibold, .footnote)
+    static let top = grotesk(24, .bold, .title2), line = inter(14, .regular, .callout), fine = inter(12, .regular, .caption)
     static let button = inter(14, .semibold, .callout), tiny = inter(11, .semibold, .caption2)
 }
 
