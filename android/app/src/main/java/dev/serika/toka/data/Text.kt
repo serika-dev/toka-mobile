@@ -16,7 +16,8 @@ const val MAX_POST = 280
 /** Length as people see it: every emoji counts once. */
 fun visibleLength(text: String): Int = EMOJI_TOKEN.replace(text, "*").let { it.codePointCount(0, it.length) }
 
-private val ALIAS = Regex(":([A-Za-z0-9_-]{1,32}(?:~\\d+)?):")
+/** A `:name:`. A token that's there already (pasted, say) is matched too, without a name, so it stays as it is. */
+private val ALIAS = Regex("<a?:[\\w-]{1,32}:[\\da-fA-F-]{15,36}>|:([A-Za-z0-9_-]{1,32}(?:~\\d+)?):")
 
 /** The characters that stand for emojis in a draft. */
 private const val FIRST_CHAR = 0xE000
@@ -84,6 +85,10 @@ class EmojiDrafts {
         var last = 0
         while (true) {
             val m = ALIAS.find(text, from) ?: break
+            if (m.groupValues[1].isEmpty()) {
+                from = m.range.last + 1
+                continue
+            }
             val emoji = byAlias[m.groupValues[1]]
             // "10:30:45" is a time, even if some server has an emoji called 30.
             val number = m.groupValues[1].all(Char::isDigit) &&

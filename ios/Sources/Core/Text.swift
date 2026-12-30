@@ -159,12 +159,15 @@ public final class EmojiNames {
         return name
     }
 
-    private static let alias = Pattern(":([A-Za-z0-9_-]{1,32}(?:~\\d+)?):")
+    /// A `:name:`. An emoji that's a token already is matched too, without a name, so it stays as it is:
+    /// the text field gives those, and wrapping them again broke every emoji sent before build 23.
+    private static let alias = Pattern("<a?:[\\w-]{1,32}:[0-9a-fA-F-]{15,36}>|:([A-Za-z0-9_-]{1,32}(?:~\\d+)?):")
     /// Every known `:name:` in a text. "10:30:45" is a time, even if some server has an emoji called 30.
     public func find(in text: String) -> [(range: Range<String.Index>, emoji: CustomEmoji)] {
         guard !byName.isEmpty, text.contains(":") else { return [] }
         var out: [(Range<String.Index>, CustomEmoji)] = [], from = text.startIndex
-        while from < text.endIndex, let m = Self.alias.re.firstMatch(in: text, range: NSRange(from..., in: text)), let range = Range(m.range, in: text), let nr = Range(m.range(at: 1), in: text) {
+        while from < text.endIndex, let m = Self.alias.re.firstMatch(in: text, range: NSRange(from..., in: text)), let range = Range(m.range, in: text) {
+            guard let nr = Range(m.range(at: 1), in: text) else { from = range.upperBound; continue }
             let name = String(text[nr])
             let before = range.lowerBound > text.startIndex ? text[text.index(before: range.lowerBound)] : " ", after = range.upperBound < text.endIndex ? text[range.upperBound] : " "
             let number = name.allSatisfy(\.isNumber) && (before.isNumber || after.isNumber)

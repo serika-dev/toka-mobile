@@ -54,6 +54,17 @@ final class AppTests: XCTestCase {
         see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'what is this'")).firstMatch, "The new post in the feed")
     }
 
+    /// The pretend server refuses it unless the emoji arrives as exactly one token.
+    func testAnEmojiIsSentAsOne() {
+        app.buttons["New post"].tap()
+        let field = app.textViews.firstMatch
+        see(field, "The text field")
+        field.tap()
+        field.typeText("look :labwave: here")
+        app.buttons["Post"].tap()
+        see(app.staticTexts["Posted"], "The emoji being sent right")
+    }
+
     func testPostingYourOwnEmailAsksFirst() {
         app.buttons["New post"].tap()
         let field = app.textViews.firstMatch

@@ -51,6 +51,7 @@ class TextTest {
         assertEquals(sent, drafts.toTokens(typed))
         assertEquals(typed, drafts.toText(draft))
         assertEquals(draft, drafts.fromTokens(sent, listOf(a, b)))
+        assertEquals("sending twice changes nothing", sent, drafts.toTokens(sent))
         assertEquals("at 10:30:45", drafts.toDraft("at 10:30:45"))
         assertEquals("ab", drafts.toTokens("a\uEFFFb"))
     }

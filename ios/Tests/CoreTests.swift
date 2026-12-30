@@ -66,6 +66,13 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(names.toTokens("hi :wave: :wave~1: :nope:"), "hi <:wave:1> <a:wave:2> :nope:")
         XCTAssertEqual(names.toTokens("at 10:30:45"), "at 10:30:45")
         XCTAssertEqual(names.toTokens("x:wave:"), "x<:wave:1>")
+        // What the text field gives has its emojis as tokens already.
+        let hi = CustomEmoji(id: "1c106cbb-c694-473c-a9a0-5b1c56b21c99", name: "hi"), hi2 = CustomEmoji(id: "817413856182665259", name: "hi", animated: true)
+        for e in [hi, hi2] { _ = names.name(of: e) }
+        let sent = names.toTokens(":hi: :hi~1::hi:")
+        XCTAssertEqual(sent, "\(hi.token) \(hi2.token)\(hi.token)")
+        XCTAssertEqual(names.toTokens(sent), sent)
+        XCTAssertEqual(names.toTokens("\(hi2.token):hi:"), "\(hi2.token)\(hi.token)")
     }
 
     func testVideos() {

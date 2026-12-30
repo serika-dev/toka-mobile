@@ -63,9 +63,11 @@ JOINED = []
 games = lambda: {"_id": oid(9), "name": "Serika Games", "username": "games", "bio": "We make small games", "isVerified": True, "verifiedAs": "brand", "createdAt": ago(90000), "membersCount": 1 + len(JOINED), **({"isMember": True} if JOINED else {"orgInvite": True})}
 
 
+# One that's always there, to check what is sent for it.
+LAB = {"id": "00000000-0000-4000-8000-0000000000aa", "name": "labwave", "url": "http://localhost:3177/none.png"}
 def emojis():
     found = {e["id"]: e for p in json.loads(site("/api/tweets?limit=50"))["items"] for e in p.get("customEmojis") or []}
-    return {"groups": [{"id": "g", "name": "Serika", "emojis": list(found.values())}]}
+    return {"groups": [{"id": "g", "name": "Serika", "emojis": [LAB] + list(found.values())}]}
 
 
 class Toka(BaseHTTPRequestHandler):
@@ -136,6 +138,7 @@ class Toka(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         if self.path == "/api/tweets" and ME["email"] in body["content"] and body.get("askPrivate") and not body.get("confirmed"): return self.say({"error": "This contains your email address, and everyone can see it once it’s posted.", "code": "PRIVATE_INFO"}, 409)
+        if self.path == "/api/tweets" and "labwave" in body["content"] and body["content"] != "look <:labwave:%s> here" % LAB["id"]: return self.say({"error": "Not sent as an emoji: " + body["content"]}, 400)
         if self.path == "/api/tweets": return self.say({"tweet": post(400, ME, body["content"], 0, **({"replyAudience": body["replyAudience"]} if body.get("replyAudience", "everyone") != "everyone" else {}))}, 201)
         if self.path == "/api/messages/requests/c2":
             if body["action"] == "accept": TALKS.append({k: v for k, v in ASKS[0].items() if k != "request"})
