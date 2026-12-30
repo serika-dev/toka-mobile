@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- The emulator's name for this computer, for development servers. -->
+    <domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>
+</network-security-config>

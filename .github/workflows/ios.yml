@@ -1,0 +1,89 @@
+name: iOS
+
+# Builds the iPhone app, runs its tests and takes pictures of it on a simulator.
+# Only when asked. No secrets here: signing and TestFlight happen in another repository.
+#   gh workflow run ios.yml
+#   gh workflow run ios.yml -f store=true   only the pictures for the App Store, on the biggest iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      store: { description: Only take the App Store pictures, type: boolean, default: false }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: '26' }
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -scheme Toka -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build-for-testing CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || { grep -E "error:|warning: unre" build.log | sort -u | head -80; exit 1; }
+          grep -E "warning:" build.log | grep ios/Sources | sort -u | head -30 || true
+      - name: Test
+        if: ${{ !inputs.store }}
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE" && xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          # Typing goes to the keyboard on the screen, like on a phone.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          nohup python3 UITests/mock.py > mock.log 2>&1 &
+          set -o pipefail
+          xcodebuild -scheme Toka -destination "id=$DEVICE" -derivedDataPath DerivedData -parallel-testing-enabled NO test-without-building CODE_SIGNING_ALLOWED=NO > test.log 2>&1 && ok=0 || ok=1
+          grep -E "error:|Executed|Test Case.*(passed|failed)" test.log | sort -u | tail -50
+          # What the screen showed when a test failed.
+          mkdir -p shots; [ $ok = 0 ] || xcrun xcresulttool export attachments --path DerivedData/Logs/Test/*.xcresult --output-path shots/failed || true
+          exit $ok
+      - name: Pictures
+        if: always() && !inputs.store && env.DEVICE != ''
+        run: |
+          mkdir -p shots; xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$DEVICE" DerivedData/Build/Products/Debug-iphonesimulator/Toka.app
+          shot() { name=$1; shift; xcrun simctl terminate "$DEVICE" dev.serika.toka 2>/dev/null || true; xcrun simctl launch "$DEVICE" dev.serika.toka "$@" > /dev/null; sleep 7; xcrun simctl io "$DEVICE" screenshot "shots/$name.png" > /dev/null 2>&1; }
+          ME="-toka-url http://localhost:3177 -session test"
+          shot home $ME
+          shot write $ME -draft "hey @seri"
+          shot notifications $ME -open /notifications
+          shot messages $ME -open /messages
+          shot chat $ME -open /messages/dm/yuki
+          shot settings $ME -open /settings
+          shot me $ME -open /@mika
+          shot thread $ME -open /tweet/000000000000000000000065
+          xcrun simctl uninstall "$DEVICE" dev.serika.toka; xcrun simctl install "$DEVICE" DerivedData/Build/Products/Debug-iphonesimulator/Toka.app
+          shot signin
+          shot guest -guest YES
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i toka || echo "no crashes"
+      - name: App Store pictures
+        if: inputs.store
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro Max' in x['name']][-1])")
+          xcrun simctl boot "$DEVICE" && xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          nohup python3 UITests/mock.py --store > mock.log 2>&1 &
+          mkdir -p shots; xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          # Without Apple's introduction to swiping over the keyboard.
+          xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl install "$DEVICE" DerivedData/Build/Products/Debug-iphonesimulator/Toka.app
+          shot() { name=$1; shift; xcrun simctl terminate "$DEVICE" dev.serika.toka 2>/dev/null || true; xcrun simctl launch "$DEVICE" dev.serika.toka -toka-url http://localhost:3177 -session test "$@" > /dev/null; sleep 9; xcrun simctl io "$DEVICE" screenshot "shots/$name.png" > /dev/null 2>&1; }
+          shot warm; shot home
+          shot compose -draft "Movie night at mine 🎬 I have the 🍿 you pick the film"
+          shot dms -open /messages
+          shot serika -open /tweet/000000000000000000000069
+          shot profile -open /@mika
+          shot safe -open /settings
+          shot chat -open /messages/dm/yuki
+          sips -g pixelWidth -g pixelHeight shots/home.png | tail -2; tail -3 mock.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios, path: ios/shots, retention-days: 5, if-no-files-found: ignore }

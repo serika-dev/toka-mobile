@@ -1,0 +1,5 @@
+# Compiled ahead of time when the app is installed, so the first launch and
+# first scroll don't wait for the JIT. (Compose and the other libraries bring
+# their own profiles, merged in by the build.)
+HSPLdev/serika/toka/**->**(**)**
+Ldev/serika/toka/**;

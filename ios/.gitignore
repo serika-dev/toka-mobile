@@ -1,0 +1,7 @@
+Toka.xcodeproj/
+Info.plist
+Toka.entitlements
+DerivedData/
+.build/
+GoogleService-Info.plist
+*.ipa
